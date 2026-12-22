@@ -33,6 +33,8 @@ name the agents use), then copy `cert.pem` (never `key.pem`) to each machine:
         -subj "/CN=server.example" -addext "subjectAltName=DNS:server.example" \
         -addext "keyUsage=critical,digitalSignature,keyEncipherment,keyCertSign"
 
+The certificate expires after a year: renew it before then, and copy the new one to each machine.
+
 The agent reads a log file. On systems without `/var/log/auth.log`, install `rsyslog`.
 
 On the server, give each machine its own key:
@@ -86,6 +88,10 @@ Thresholds can be changed with `--rules rules.json`, for instance:
 
 `deploy/` holds systemd units for both sides, and the `Dockerfile` builds the server. Neither
 has been run in production yet.
+With Docker, pass `--db /data/defense.db` to the other commands:
+
+    docker exec -it CONTAINER defense user add alice --role admin --db /data/defense.db
+
 Start from `deploy/agent.env.example` and `deploy/server.env.example`. The units expect the package in `/opt/sentinelle`, a
 `sentinelle` system user and files in `/etc/sentinelle`, readable by that user only. On the
 server, run the commands as that user:

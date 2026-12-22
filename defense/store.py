@@ -39,7 +39,7 @@ class Store:
         os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
         try:
             os.chmod(path, 0o600)
-        except PermissionError:  # not ours to change, but say so
+        except OSError:  # not ours to change: say so
             print(f"warning: cannot restrict {path}, check who can read it", file=sys.stderr)
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.executescript(SCHEMA)

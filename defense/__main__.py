@@ -114,12 +114,15 @@ def load_keys(path):
 
 def serve(args):
     keys = load_keys(args.keys)
-    store = Store(args.db)
-    servers = [
-        create_server((args.host, args.port), store, keys, args.cert, args.tls_key),
-        create_dashboard((args.dashboard_host, args.dashboard_port), store,
-                         args.cert, args.tls_key),
-    ]
+    try:
+        store = Store(args.db)
+        servers = [
+            create_server((args.host, args.port), store, keys, args.cert, args.tls_key),
+            create_dashboard((args.dashboard_host, args.dashboard_port), store,
+                             args.cert, args.tls_key),
+        ]
+    except (OSError, ValueError, sqlite3.Error) as error:  # port taken, bad certificate...
+        sys.exit(f"cannot start the server: {error}")
     for server in servers:
         threading.Thread(target=server.serve_forever, daemon=True).start()
     scheme = "https" if args.cert else "http"

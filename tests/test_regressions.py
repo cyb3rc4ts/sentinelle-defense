@@ -3,6 +3,9 @@ import contextlib
 import io
 import os
 import socket
+import subprocess
+import sys
+import tempfile
 import unittest
 from datetime import datetime
 from unittest import mock
@@ -146,3 +149,17 @@ class Ipv6Test(Case):
 for name in [n for n in vars(DashboardTest) if n.startswith("test_")]:
     setattr(CookieTest, name, None)
 del DashboardTest, Case
+
+
+class StartupErrors(unittest.TestCase):
+    def test_bad_configuration_exits_with_a_message_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            keys = os.path.join(directory, "keys.json")
+            with open(keys, "w") as f:
+                f.write("{}")
+            args = [sys.executable, "-m", "defense", "server", "--keys", keys,
+                    "--db", os.path.join(directory, "x.db"), "--host", "0.0.0.0"]
+            done = subprocess.run(args, capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("cannot start the server", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
