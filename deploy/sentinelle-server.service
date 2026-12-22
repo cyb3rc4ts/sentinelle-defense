@@ -1,0 +1,23 @@
+[Unit]
+Description=Sentinelle Defense server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sentinelle
+Environment=PYTHONUNBUFFERED=1
+# optional: SENTINELLE_WEBHOOK=https://...
+EnvironmentFile=-/etc/sentinelle/server.env
+ExecStart=/opt/sentinelle/bin/defense server --db /var/lib/sentinelle/defense.db \
+    --keys /etc/sentinelle/keys.json --host 0.0.0.0 \
+    --cert /etc/sentinelle/cert.pem --tls-key /etc/sentinelle/key.pem
+StateDirectory=sentinelle
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+2026-12-21T09:00:03+01:00 srv sshd[1003]: Failed password for root from 203.0.113.50 port 40003 ssh2
+2026-12-21T09:00:06+01:00 srv sshd[1006]: Failed password for root from 203.0.113.50 port 40006 ssh2
+2026-12-21T09:00:09+01:00 srv sshd[1009]: Failed password for root from 203.0.113.50 port 40009 ssh2
+2026-12-21T09:00:12+01:00 srv sshd[1012]: Failed password for root from 203.0.113.50 port 40012 ssh2
+2026-12-21T09:00:15+01:00 srv sshd[1015]: Failed password for root from 203.0.113.50 port 40015 ssh2
+2026-12-21T09:00:18+01:00 srv sshd[1018]: Failed password for root from 203.0.113.50 port 40018 ssh2
+2026-12-21T09:01:21+01:00 srv sshd[1081]: Failed password for alice from 198.51.100.7 port 40081 ssh2
+2026-12-21T09:01:24+01:00 srv sshd[1084]: Failed password for bob from 198.51.100.7 port 40084 ssh2
+2026-12-21T09:01:27+01:00 srv sshd[1087]: Failed password for carol from 198.51.100.7 port 40087 ssh2
+2026-12-21T09:01:30+01:00 srv sshd[1090]: Failed password for dave from 198.51.100.7 port 40090 ssh2
+2026-12-21T09:02:33+01:00 srv sshd[1153]: Failed password for deploy from 192.0.2.99 port 40153 ssh2
+2026-12-21T09:02:36+01:00 srv sshd[1156]: Failed password for deploy from 192.0.2.99 port 40156 ssh2
+2026-12-21T09:02:39+01:00 srv sshd[1159]: Failed password for deploy from 192.0.2.99 port 40159 ssh2
+2026-12-21T09:02:42+01:00 srv sshd[1162]: Failed password for deploy from 192.0.2.99 port 40162 ssh2
+2026-12-21T09:02:45+01:00 srv sshd[1165]: Failed password for deploy from 192.0.2.99 port 40165 ssh2
+2026-12-21T09:02:48+01:00 srv sshd[1168]: Accepted password for deploy from 192.0.2.99 port 40168 ssh2
+2026-12-21T09:03:48+01:00 srv sshd[1228]: Accepted password for marie from 192.0.2.10 port 40228 ssh2
