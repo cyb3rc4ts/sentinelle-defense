@@ -13,9 +13,9 @@ CapabilityBoundingSet=CAP_NET_ADMIN
 Environment=PYTHONUNBUFFERED=1
 # SENTINELLE_KEY, SERVER_URL and MACHINE
 EnvironmentFile=/etc/sentinelle/agent.env
-# dry run: once the printed rules look right, add --apply and your --never networks
+# AGENT_OPTIONS comes from agent.env: --ca, --apply, --never
 ExecStart=/opt/sentinelle/bin/defense agent /var/log/auth.log --url ${SERVER_URL} \
-    --machine ${MACHINE} --state /var/lib/sentinelle-agent/state.json
+    --machine ${MACHINE} --state /var/lib/sentinelle-agent/state.json $AGENT_OPTIONS
 StateDirectory=sentinelle-agent
 Restart=on-failure
 UMask=0077

@@ -1,6 +1,7 @@
 """Everything the server remembers, in one SQLite file."""
 import os
 import sqlite3
+import sys
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -38,8 +39,8 @@ class Store:
         os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
         try:
             os.chmod(path, 0o600)
-        except PermissionError:  # not ours to change
-            pass
+        except PermissionError:  # not ours to change, but say so
+            print(f"warning: cannot restrict {path}, check who can read it", file=sys.stderr)
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.executescript(SCHEMA)
         self.lock = threading.Lock()

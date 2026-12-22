@@ -10,7 +10,7 @@ Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-/etc/sentinelle/server.env
 ExecStart=/opt/sentinelle/bin/defense server --db /var/lib/sentinelle/defense.db \
     --keys /etc/sentinelle/keys.json --host 0.0.0.0 \
-    --cert /etc/sentinelle/cert.pem --tls-key /etc/sentinelle/key.pem
+    --cert /etc/sentinelle/cert.pem --tls-key /etc/sentinelle/key.pem $SERVER_OPTIONS
 StateDirectory=sentinelle
 Restart=on-failure
 UMask=0077

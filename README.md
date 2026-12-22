@@ -26,6 +26,15 @@ No server needed to see what the rules find:
 
 ## Run it
 
+Without a certificate from your own authority, make one (replace `server.example` with the
+name the agents use), then copy `cert.pem` (never `key.pem`) to each machine:
+
+    openssl req -x509 -newkey rsa:3072 -nodes -days 365 -keyout key.pem -out cert.pem \
+        -subj "/CN=server.example" -addext "subjectAltName=DNS:server.example" \
+        -addext "keyUsage=critical,digitalSignature,keyEncipherment,keyCertSign"
+
+The agent reads a log file. On systems without `/var/log/auth.log`, install `rsyslog`.
+
 On the server, give each machine its own key:
 
     defense key        # once per machine, into keys.json: {"web1": "..."}
@@ -76,7 +85,8 @@ Thresholds can be changed with `--rules rules.json`, for instance:
 ## Deployment
 
 `deploy/` holds systemd units for both sides, and the `Dockerfile` builds the server. Neither
-has been run in production yet. The units expect the package in `/opt/sentinelle`, a
+has been run in production yet.
+Start from `deploy/agent.env.example` and `deploy/server.env.example`. The units expect the package in `/opt/sentinelle`, a
 `sentinelle` system user and files in `/etc/sentinelle`, readable by that user only. On the
 server, run the commands as that user:
 
