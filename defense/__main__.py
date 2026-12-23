@@ -114,12 +114,16 @@ def load_keys(path):
 
 def serve(args):
     keys = load_keys(args.keys)
-    store = Store(args.db)
-    servers = [
-        create_server((args.host, args.port), store, keys, args.cert, args.tls_key),
-        create_dashboard((args.dashboard_host, args.dashboard_port), store,
-                         args.cert, args.tls_key),
-    ]
+    try:
+        store = Store(args.db)
+        servers = [
+            create_server((args.host, args.port), store, keys, args.cert, args.tls_key),
+            create_dashboard((args.dashboard_host, args.dashboard_port), store,
+                             args.cert, args.tls_key),
+        ]
+    # missing file, busy port, bad certificate (an OSError too), TLS not configured
+    except (OSError, ValueError, sqlite3.Error) as error:
+        sys.exit(f"cannot start: {error}")
     for server in servers:
         threading.Thread(target=server.serve_forever, daemon=True).start()
     scheme = "https" if args.cert else "http"
@@ -187,6 +191,10 @@ def scan(args):
 
 def main(argv=None):
     args = arguments(argv)
+    # Windows consoles and Git Bash cannot write every character, and attackers choose
+    # account names: escape what does not fit instead of crashing
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     if args.command == "key":
         print(secrets.token_hex(32))
     elif args.command == "scan":
