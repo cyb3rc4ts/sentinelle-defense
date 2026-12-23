@@ -105,13 +105,14 @@ def create_server(address, store, keys, cert=None, tls_key=None, maximum=CONNECT
             body = self.rfile.read(size)
             machine = self.headers.get("X-Machine", "")
             received = self.headers.get("X-Signature", "")
-            if not verify(keys.get(machine), machine, self.path,
+            key = keys.get(machine)  # once: the file may be reloaded meanwhile
+            if not verify(key, machine, self.path,
                           self.headers.get("X-Date", ""), body, received):
                 return 401, b"", ""
             store.saw_machine(machine)
             if self.path == "/v1/blocks":
                 answer = json.dumps(store.blocks()).encode()
-                return 200, answer, sign(keys[machine], "response", received, body=answer)
+                return 200, answer, sign(key, "response", received, body=answer)
             data = json.loads(body)
             lines, batch = data["lines"], str(data["batch"])
             if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):

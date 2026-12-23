@@ -169,6 +169,10 @@ class Store:
         with self.lock, self.db:
             self.db.execute("INSERT OR REPLACE INTO machines VALUES(?,?)", (name, time.time()))
 
+    def forget_machine(self, name):
+        with self.lock, self.db:
+            self.db.execute("DELETE FROM machines WHERE name=?", (name,))
+
     def machines(self):
         return self._query("SELECT name, seen FROM machines ORDER BY name")
 

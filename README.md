@@ -38,8 +38,7 @@ The agent reads a log file. On systems without `/var/log/auth.log`, install `rsy
 
 On the server, give each machine its own key:
 
-    defense key        # once per machine, into keys.json: {"web1": "..."}
-    chmod 600 keys.json
+    defense machine add web1     # once per machine, prints the key to give it
     defense user add alice --role admin
     defense server --keys keys.json --host 0.0.0.0 --cert cert.pem --tls-key key.pem \
         --never 192.0.2.0/24
@@ -54,6 +53,9 @@ right, add `--apply` (needs `CAP_NET_ADMIN`), and always list your administrator
 with `--never`. If sshd does not listen on port 22, pass `--ssh-port`.
 
 With a private certificate authority, give the agent `--ca ca.pem`.
+
+`defense machine list` shows the machines, `defense machine remove web1` revokes one. A
+running server picks up the change within a few seconds.
 
 ## Dashboard
 

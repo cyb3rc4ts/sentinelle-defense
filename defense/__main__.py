@@ -13,6 +13,7 @@ import zlib
 from . import __version__, agent
 from .accounts import PASSWORD_MIN, ROLES, hash_password
 from .dashboard import create_dashboard, when
+from .keys import add_machine, read_keys, remove_machine
 from .notify import notify
 from .protocol import valid_key
 from .rules import Thresholds, detect, load_thresholds
@@ -75,6 +76,11 @@ def arguments(argv):
         x.add_argument("--never", type=network, action="append", default=[],
                        metavar="NETWORK", help="never blocked (repeatable)")
 
+    machine = commands.add_parser("machine", help="add or revoke agents, without restart")
+    machine.add_argument("action", choices=["add", "remove", "list"])
+    machine.add_argument("name", nargs="?")
+    machine.add_argument("--keys", default="keys.json")
+
     alerts = commands.add_parser("alerts")
     blocks = commands.add_parser("blocks", help="addresses blocked right now")
     audit = commands.add_parser("audit", help="who did what")
@@ -91,6 +97,8 @@ def arguments(argv):
     args = p.parse_args(argv)
     if args.command == "user" and args.action != "list" and not args.name:
         p.error("a user name is required")
+    if args.command == "machine" and args.action != "list" and not args.name:
+        p.error("a machine name is required")
     if args.command == "server" and not 0 < args.block_minutes <= 1440:
         p.error("--block-minutes must be between 1 and 1440")
     return args
@@ -98,23 +106,52 @@ def arguments(argv):
 
 def load_keys(path):
     try:
-        with open(path) as f:
-            keys = json.load(f)
+        keys = read_keys(path)
     except (OSError, ValueError) as error:
         sys.exit(f"cannot read the keys file: {error}")
     if os.name == "posix" and os.stat(path).st_mode & 0o007:
         print(f"warning: {path} is readable by everyone", file=sys.stderr)
-    if not isinstance(keys, dict):
-        sys.exit('the keys file must look like {"machine": "key"}')
-    # better to refuse to start than to reject an agent without saying why
-    wrong = [machine for machine, key in keys.items() if not valid_key(key)]
-    if wrong:
-        sys.exit(f"invalid key for: {', '.join(wrong)} (see: defense key)")
     return keys
+
+
+def reload_keys(path, keys, seen, store):
+    """Adding or revoking a machine does not need a restart. Returns the file's date."""
+    try:
+        modified = os.stat(path).st_mtime_ns
+        if modified == seen:
+            return seen
+        fresh = read_keys(path)
+    except (OSError, ValueError) as error:  # half edited by hand: keep the old keys
+        print(f"keys not reloaded: {error}", file=sys.stderr)
+        return seen
+    revoked = set(keys) - set(fresh)
+    # never empty, even for a moment: other threads are reading it
+    keys.update(fresh)
+    for machine in revoked:
+        del keys[machine]
+        store.forget_machine(machine)
+    return modified
+
+
+def manage_machine(args):
+    try:
+        if args.action == "list":
+            for name in sorted(read_keys(args.keys)):
+                print(name)
+        elif args.action == "remove":
+            if not remove_machine(args.keys, args.name):
+                sys.exit("unknown machine")
+        else:
+            key = add_machine(args.keys, args.name)
+            print(f"On {args.name}, in /etc/sentinelle/agent.env:\n")
+            print(f"SENTINELLE_KEY={key}\nMACHINE={args.name}")
+    except (OSError, ValueError) as error:
+        sys.exit(f"keys file: {error}")
 
 
 def serve(args):
     keys = load_keys(args.keys)
+    keys_date = None
     try:
         store = Store(args.db)
         servers = [
@@ -137,6 +174,7 @@ def serve(args):
     while True:
         time.sleep(5)
         try:
+            keys_date = reload_keys(args.keys, keys, keys_date, store)
             fresh = store.analyze(args.block_minutes * 60, args.never, args.rules)
         except sqlite3.Error as error:  # database busy: next round
             print(f"analysis: {error}", file=sys.stderr)
@@ -200,6 +238,8 @@ def main(argv=None):
         print(secrets.token_hex(32))
     elif args.command == "scan":
         return scan(args)
+    elif args.command == "machine":
+        manage_machine(args)
     elif args.command == "server":
         serve(args)
     elif args.command == "agent":

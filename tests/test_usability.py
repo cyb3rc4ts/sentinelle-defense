@@ -5,8 +5,13 @@ import os
 import subprocess
 import sys
 import unittest
+import urllib.error
 from datetime import datetime, timedelta
 
+from defense.__main__ import reload_keys
+from defense.agent import send
+from defense.keys import add_machine, read_keys, remove_machine
+from defense.server import create_server
 from tests.test_server import Case
 
 
@@ -55,3 +60,38 @@ class MessageTest(Case):
         done = self.run_defense("scan", "-", input=log.encode())
         self.assertEqual(done.returncode, 1, done.stderr)
         self.assertIn(b"brute force", done.stdout)
+
+
+class MachineTest(Case):
+    def test_add_and_revoke_without_restart(self):
+        path, keys = self.path("keys.json"), {}
+        first = add_machine(path, "web1")
+        date = reload_keys(path, keys, None, self.store)
+        url = f"http://127.0.0.1:{self.start(create_server(('127.0.0.1', 0), self.store, keys))}"
+        send(url, "web1", first, "1", [])
+        remove_machine(path, "web1")
+        os.utime(path, ns=(date + 1, date + 1))  # coarse clocks on some file systems
+        reload_keys(path, keys, date, self.store)
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            send(url, "web1", first, "2", [])
+        self.assertEqual(refused.exception.code, 401)
+        refused.exception.close()
+        self.assertEqual(self.store.machines(), [])
+
+    def test_a_broken_file_keeps_the_previous_keys(self):
+        path = self.path("keys.json")
+        self.write(path, ["{not json"])
+        keys = {"web1": "ab" * 32}
+        with contextlib.redirect_stderr(io.StringIO()):
+            reload_keys(path, keys, None, self.store)
+        self.assertIn("web1", keys)
+
+    @unittest.skipUnless(os.name == "posix", "file modes")
+    def test_keys_file_is_private_and_names_are_checked(self):
+        path = self.path("keys.json")
+        add_machine(path, "web1")
+        self.assertEqual(os.stat(path).st_mode & 0o077, 0)
+        for wrong in ("web1", "a b", "x\ny", ""):
+            with self.assertRaises(ValueError):
+                add_machine(path, wrong)
+        self.assertEqual(list(read_keys(path)), ["web1"])
