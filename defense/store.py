@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from .firewall import protected
 from .parser import Event, normalize_ip, parse_line
-from .rules import ONE_HOUR, Thresholds, detect
+from .rules import ONE_HOUR, SHARED_LOGIN, Thresholds, detect
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -94,7 +94,7 @@ class Store:
                     if self._save(alert) and now - alert.last.timestamp() <= RECENT:
                         fresh.append(alert)
                     # an old attack read from an old log is not worth blocking anymore
-                    if (alert.ip and now - alert.last.timestamp() <= block_seconds
+                    if (alert.ip and alert.rule != SHARED_LOGIN and now - alert.last.timestamp() <= block_seconds
                             and not protected(alert.ip, never)):
                         self._block(alert.ip, alert.last.timestamp(), block_seconds, newest)
             self.cursor = newest

@@ -7,6 +7,8 @@ from typing import NamedTuple
 
 SEVERITIES = ["critical", "high", "medium"]
 ONE_HOUR = timedelta(hours=1)
+# reported, never blocked: see detect()
+SHARED_LOGIN = "login during distributed attack"
 
 
 class Thresholds(NamedTuple):
@@ -97,16 +99,16 @@ def detect(events, thresholds=Thresholds()):
             window.trim(e.date)
 
         if e.success:
-            suspicious = (
-                len(fast) >= thresholds.failures
-                or len(fast.distinct) >= thresholds.accounts
-                or len(slow) >= thresholds.slow_failures
-                # the address took part in a distributed attack on this account
-                or (e.ip in target.distinct and len(target.distinct) >= thresholds.addresses)
-            )
-            if suspicious:
-                journal.report("critical", "login after failures", e.ip, e.date,
-                               max(len(fast), len(slow)), e.account, short)
+            own = (len(fast) >= thresholds.failures
+                   or len(fast.distinct) >= thresholds.accounts
+                   or len(slow) >= thresholds.slow_failures)
+            # one address among many that failed on this account: it may be a bot that
+            # guessed right, or an administrator who mistyped while bots were busy
+            shared = (e.ip in target.distinct
+                      and len(target.distinct) >= thresholds.addresses)
+            if own or shared:
+                journal.report("critical", "login after failures" if own else SHARED_LOGIN,
+                               e.ip, e.date, max(len(fast), len(slow)), e.account, short)
             continue
 
         for window in (fast, slow, target):

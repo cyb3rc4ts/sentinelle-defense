@@ -73,10 +73,12 @@ Set `SENTINELLE_WEBHOOK` to get new alerts in Slack or Mattermost.
 | Slow brute force | 20 failures from one address | 1 h | medium |
 | Password spraying | 4 accounts tried by one address | 5 min | high |
 | Distributed attack | 5 addresses aiming at one account | 5 min | high |
-| Login after failures | a success while one of these is reached | | critical |
+| Login after failures | a success while one address reaches one of the first three | | critical |
+| Login during distributed attack | a success from one of the addresses of a distributed attack | 5 min | critical |
 
 Addresses are blocked for 60 minutes (`--block-minutes`). Distributed attacks are reported but
-not blocked: their addresses may include a legitimate user who mistyped a password.
+not blocked, not even after a successful login: their addresses may include a legitimate user
+who mistyped a password. Check a "login during distributed attack" alert by hand.
 
 Thresholds can be changed with `--rules rules.json`, for instance:
 
