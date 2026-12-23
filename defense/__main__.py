@@ -10,7 +10,7 @@ import threading
 import time
 import zlib
 
-from . import agent
+from . import __version__, agent
 from .accounts import PASSWORD_MIN, ROLES, hash_password
 from .dashboard import create_dashboard, when
 from .notify import notify
@@ -42,6 +42,7 @@ def rules_file(path):
 def arguments(argv):
     p = argparse.ArgumentParser(prog="defense",
                                 description="Detects and blocks SSH attacks across servers.")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = p.add_subparsers(dest="command", required=True)
     commands.add_parser("key", help="generate a machine key")
 
@@ -66,7 +67,7 @@ def arguments(argv):
     a.add_argument("--ssh-port", type=port, action="append", help="default: 22 (repeatable)")
 
     scan = commands.add_parser("scan", help="analyse log files without any server")
-    scan.add_argument("logs", nargs="+")
+    scan.add_argument("logs", nargs="+", help="log files, .gz included, or - for stdin")
     for x in (s, scan):
         x.add_argument("--rules", type=rules_file, default=Thresholds(),
                        help="JSON file overriding detection thresholds")

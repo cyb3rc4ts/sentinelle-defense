@@ -49,3 +49,9 @@ class MessageTest(Case):
             f.write(sshd("203.0.113.9", "Accepted", "\u0430dmin") + "\n")
         done = self.run_defense("scan", log, env=dict(os.environ, PYTHONIOENCODING="cp1252"))
         self.assertEqual(done.returncode, 3, done.stderr)
+
+    def test_scan_reads_standard_input(self):
+        log = (sshd("203.0.113.9") + "\n") * 5
+        done = self.run_defense("scan", "-", input=log.encode())
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn(b"brute force", done.stdout)

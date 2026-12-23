@@ -23,6 +23,7 @@ This is a young project. Try it on test machines before trusting it with real on
 No server needed to see what the rules find:
 
     defense scan examples/auth.log
+    sudo journalctl -o short-iso _UID=0 _COMM=sshd _COMM=sshd-session | defense scan -
 
 ## Run it
 
