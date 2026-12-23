@@ -25,7 +25,19 @@ No server needed to see what the rules find:
     defense scan examples/auth.log
     sudo journalctl -o short-iso _UID=0 _COMM=sshd _COMM=sshd-session | defense scan -
 
-## Run it
+## Install on real machines
+
+On Debian or Ubuntu (`apt install python3-venv openssl nftables`), from a clone of this
+repository:
+
+    sudo sh deploy/install.sh server server.example    # on the server
+    sudo sh deploy/install.sh agent                    # on each machine
+
+The script creates the user, the virtual environment, the systemd unit, the configuration and,
+on the server, a certificate valid for one year. It starts nothing new and prints the next
+steps. Run it again to upgrade.
+
+## Run it by hand
 
 Without a certificate from your own authority, make one (replace `server.example` with the
 name the agents use), then copy `cert.pem` (never `key.pem`) to each machine:
